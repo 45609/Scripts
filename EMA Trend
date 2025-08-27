@@ -6,48 +6,76 @@ indicator(title = 'EMA Trend', overlay = true)
 
 src = input.source(ohlc4, 'Src', group = 'Source')
 
-enableA = input.bool(true, title = "Local Trend",  group = 'Group A')
+enableA = input.bool(false, title = "Local Trend",  group = 'Group')
+enableA1 = input.bool(false, title = "H1 Trend",  group = 'Group')
+enableA2 = input.bool(true, title = "H4 Trend",  group = 'Group')
 
-len4 = input.int(13, minval = 1, group = 'Group A', title = 'A1')
-out4 = ta.ema(src, len4)
+out4 = ta.ema(src, 13)
+out5 = ta.ema(src, 21)
+out6 = ta.ema(src, 34)
 
-len5 = input.int(21, minval = 1, group = 'Group A', title = 'A2')
-out5 = ta.ema(src, len5)
+h113 = request.security(syminfo.tickerid, "60", ta.ema(src, 13), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+h121 = request.security(syminfo.tickerid, "60", ta.ema(src, 21), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+h134 = request.security(syminfo.tickerid, "60", ta.ema(src, 34), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
 
-len6 = input.int(34, minval = 1, group = 'Group A', title = 'A3')
-out6 = ta.ema(src, len6)
+h413 = request.security(syminfo.tickerid, "240", ta.ema(src, 13), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+h421 = request.security(syminfo.tickerid, "240", ta.ema(src, 21), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+h434 = request.security(syminfo.tickerid, "240", ta.ema(src, 34), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
 
 midA = 
   (out4 >= out5 and out5 >= out6) or (out6 >= out5 and out5 >= out4) ? out5 : 
   (out5 >= out4 and out4 >= out6) or (out6 >= out4 and out4 >= out5) ? out4 : 
   out6
 
+midA1 = 
+  (h113 >= h121 and h121 >= h134) or (h134 >= h121 and h121 >= h113) ? h121 : 
+  (h121 >= h113 and h113 >= h134) or (h134 >= h113 and h113 >= h121) ? h113 : 
+  h134
+
+midA2 = 
+  (h413 >= h421 and h421 >= h434) or (h434 >= h421 and h421 >= h413) ? h421 : 
+  (h421 >= h413 and h413 >= h434) or (h434 >= h413 and h413 >= h421) ? h413 : 
+  h434
+
 minA = math.min(out4, out5, out6)
 maxA = math.max(out4, out5, out6)
 
-a1 = plot(enableA ? minA : na, color = color.rgb(255, 255, 255, 69))
-a2 = plot(enableA ? maxA : na, color = color.rgb(255, 255, 255, 69))
-a3 = plot(enableA ? midA : na, color = color.rgb(255, 255, 255, 49))
+minA1 = math.min(h113, h121, h134)
+maxA1 = math.max(h113, h121, h134)
 
-fill(a1, a2, color = color.rgb(255, 255, 255, 98))
+minA2 = math.min(h413, h421, h434)
+maxA2 = math.max(h413, h421, h434)
 
-enableB1 = input.bool(true, title = "Daily Trend",  group = 'Group B')
-enableB2 = input.bool(true, title = "Weekly Trend",  group = 'Group B')
+a = plot(enableA ? minA : na, color = color.rgb(255, 255, 255, 69))
+b = plot(enableA ? maxA : na, color = color.rgb(255, 255, 255, 69))
+c = plot(enableA ? midA : na, color = color.rgb(255, 255, 255, 49))
 
-len7 = input.int(100, minval = 1, group = 'Group B', title = 'B1')
-len8 = input.int(200, minval = 1, group = 'Group B', title = 'B2')
+a1 = plot(enableA1 ? minA1 : na, color = color.rgb(255, 255, 255, 69))
+a2 = plot(enableA1 ? maxA1 : na, color = color.rgb(255, 255, 255, 69))
+a3 = plot(enableA1 ? midA1 : na, color = color.rgb(255, 255, 255, 49))
 
-h100 = request.security(syminfo.tickerid, "240", ta.ema(src, len7), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
-h200 = request.security(syminfo.tickerid, "240", ta.ema(src, len8), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+a4 = plot(enableA2 ? minA2 : na, color = color.rgb(77, 208, 225, 69))
+a5 = plot(enableA2 ? maxA2 : na, color = color.rgb(77, 208, 225, 69))
+a6 = plot(enableA2 ? midA2 : na, color = color.rgb(77, 208, 225, 49))
 
-d100 = request.security(syminfo.tickerid, "D", ta.ema(src, len7), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
-d200 = request.security(syminfo.tickerid, "D", ta.ema(src, len8), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+fill(a, b, color = color.rgb(255, 255, 255, 98))
+fill(a1, a2, color = color.rgb(255, 255, 255, 98), fillgaps = true)
+fill(a4, a5, color = color.rgb(77, 208, 225, 98), fillgaps = true)
 
-b1 = plot(enableB1 ? h100 : na, color = color.rgb(91, 156, 246, 60))
-b2 = plot(enableB1 ? h200 : na, color = color.rgb(91, 156, 246, 60))
+enableB1 = input.bool(true, title = "Daily Trend",  group = 'Group')
+enableB2 = input.bool(true, title = "Weekly Trend",  group = 'Group')
 
-b3 = plot(enableB2 ? d100 : na, color = color.rgb(240, 98, 146, 60))
-b4 = plot(enableB2 ? d200 : na, color = color.rgb(240, 98, 146, 60))
+d100 = request.security(syminfo.tickerid, "240", ta.ema(src, 100), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+d200 = request.security(syminfo.tickerid, "240", ta.ema(src, 200), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+
+w100 = request.security(syminfo.tickerid, "D", ta.ema(src, 100), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+w200 = request.security(syminfo.tickerid, "D", ta.ema(src, 200), gaps=barmerge.gaps_on, lookahead=barmerge.lookahead_off)
+
+b1 = plot(enableB1 ? d100 : na, color = color.rgb(91, 156, 246, 60))
+b2 = plot(enableB1 ? d200 : na, color = color.rgb(91, 156, 246, 60))
+
+b3 = plot(enableB2 ? w100 : na, color = color.rgb(240, 98, 146, 60))
+b4 = plot(enableB2 ? w200 : na, color = color.rgb(240, 98, 146, 60))
 
 fill(b1, b2, color = color.rgb(91, 156, 246, 95), fillgaps = true)
 fill(b3, b4, color = color.rgb(240, 98, 146, 95), fillgaps = true)
