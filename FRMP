@@ -22,7 +22,7 @@ color_high_time = input.color(color.rgb(99, 99, 99, 30), 'High Time Color', grou
 poc_col = input.color(color.rgb(247, 82, 95, 30), 'Poc Color', group = grp_col)
 va_color = input.color(color.rgb(91, 156, 246, 30), 'VA Line Color', group = grp_col)
 limits_color = input.color(color.rgb(184, 184, 184, 30), 'High and Low Colors', group = grp_col)
-bg_color = input.color(color.rgb(91, 156, 246, 95), 'Area background Color', group = grp_col)
+bg_color = input.color(color.rgb(91, 156, 246, 95), 'VA background Color', group = grp_col)
 poc_line_style = input.string('Solid', 'Poc Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
 va_line_style = input.string('Dashed', 'VA Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
 limits_line_style = input.string('Dotted', 'H/L Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
