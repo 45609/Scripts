@@ -1,0 +1,155 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © noop42 - https://www.tradingview.com/script/gYDi6bse-Market-Profile-Fixed-View/
+// © Edward                                                                                                                                                          
+                                                            
+//@version=6
+indicator(title = 'Fixed Range Market Profile', shorttitle = 'FRMP', overlay = true, max_bars_back = 1000, max_boxes_count = 500)
+
+grp_disp = 'Display Options'
+va_percentage = input.float(70.0, 'VA Percentage', minval = 0, maxval = 100, group = grp_disp)
+bars_nb = input.int(100, 'Bars number', maxval = 200, minval = 3, group = grp_disp)
+show_poc = input.bool(true, 'Show POC', group = grp_disp)
+extend_poc = input.bool(false, 'Extend POC', group = grp_disp)
+calc_va = input.bool(true, 'Calculate Value Area', group = grp_disp)
+show_mp = input.bool(true, 'Show Market Profile', group = grp_disp)
+black_borders = input.bool(true, 'Black borders on bars', group = grp_disp)
+show_high_low = input.bool(false, 'Show high/low levels', group = grp_disp)
+show_box_background = input.bool(true, 'Show Market Profile VA background', group = grp_disp)
+
+grp_col = 'Color Settings'
+color_low_time = input.color(color.rgb(184, 184, 184, 30), 'Low Time Color', group = grp_col)
+color_high_time = input.color(color.rgb(99, 99, 99, 30), 'High Time Color', group = grp_col)
+poc_col = input.color(color.rgb(247, 82, 95, 30), 'Poc Color', group = grp_col)
+va_color = input.color(color.rgb(91, 156, 246, 30), 'VA Line Color', group = grp_col)
+limits_color = input.color(color.rgb(184, 184, 184, 30), 'High and Low Colors', group = grp_col)
+bg_color = input.color(color.rgb(91, 156, 246, 95), 'Area background Color', group = grp_col)
+poc_line_style = input.string('Solid', 'Poc Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
+va_line_style = input.string('Dashed', 'VA Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
+limits_line_style = input.string('Dotted', 'H/L Line Style', options = ['Dashed', 'Dotted', 'Solid'], group = grp_col)
+trans = input.int(30, 'MP Transparency', minval = 0, maxval = 100, group = grp_col)
+
+grp_data = 'Date'
+startCalculationDate = input.time(timestamp('20 Jan 2024'), 'Start Calculation', confirm = true, group = grp_data)
+endCalculationDate = input.time(timestamp('20 Feb 2024'), 'End Calculation', confirm = true, group = grp_data)
+
+var line topline = na
+var line botline = na
+var line poc_line = na
+var line vah_line = na
+var line val_line = na
+var int beg_offset = 0
+var int end_offset = 0
+var max_score = 0
+var poc_price = 0.0
+var int poc_index = 0
+var float box_width = 0
+var bars_score = array.new<int>(bars_nb)
+var profile_bars = array.new<box>(bars_nb)
+
+get_style(style_str) =>
+    switch style_str
+        'Solid'  => line.style_solid
+        'Dotted' => line.style_dotted
+        => line.style_dashed
+
+find_h(x, y) =>
+    h = high
+    for i = x to y by 1
+        if high[i] > h
+            h := high[i]
+    h
+
+find_l(x, y) =>
+    l = low
+    for i = x to y by 1
+        if low[i] < l
+            l := low[i]
+    l
+
+defined = false
+if time > startCalculationDate
+    beg_offset := beg_offset + 1
+if time >= endCalculationDate
+    end_offset := end_offset + 1
+    defined := true
+
+if not defined[1] and defined
+    h_range = find_h(beg_offset, end_offset)
+    l_range = find_l(beg_offset, end_offset)
+    
+    if show_high_low
+        topline := line.new(bar_index - beg_offset, h_range, bar_index - end_offset + 1, h_range, color = limits_color, style = get_style(limits_line_style))
+        botline := line.new(bar_index - beg_offset, l_range, bar_index - end_offset + 1, l_range, color = limits_color, style = get_style(limits_line_style))
+
+    if show_poc
+        ext = extend_poc ? extend.right : extend.none
+        poc_line := line.new(bar_index - beg_offset, 0.0, bar_index - end_offset + 1, 0.0, color = poc_col, width = 2, extend = ext, style = get_style(poc_line_style))
+
+    box_width := (h_range - l_range) / bars_nb
+    current_h = h_range
+    total_volume = 0
+
+    for i = 0 to bars_nb - 1 by 1
+        score = 0
+        for x = 0 to beg_offset by 1
+            in_bar = high[x] <= current_h and high[x] >= current_h - box_width or low[x] <= current_h and low[x] >= current_h - box_width or high[x] > current_h and low[x] < current_h - box_width
+            if in_bar
+                score := score + 1
+        
+        total_volume += score
+
+        if score > max_score
+            max_score := score
+            poc_price := current_h - box_width / 2
+            poc_index := i
+        
+        line.set_y1(poc_line, poc_price)
+        line.set_y2(poc_line, poc_price)
+
+        array.insert(profile_bars, i, box.new(bar_index - beg_offset, current_h, bar_index - (beg_offset - score), current_h - box_width))
+        array.insert(bars_score, i, score)
+        
+        current_h := current_h - box_width
+
+    var float vah_price = na
+    var float val_price = na
+    
+    if calc_va and max_score > 0
+        target_volume = total_volume * (va_percentage / 100.0)
+        current_va_vol = max_score
+        
+        up_idx = poc_index - 1
+        dn_idx = poc_index + 1
+        
+        while current_va_vol < target_volume
+            vol_up = up_idx >= 0 ? array.get(bars_score, up_idx) : 0
+            vol_dn = dn_idx < bars_nb ? array.get(bars_score, dn_idx) : 0
+            
+            if vol_up == 0 and vol_dn == 0
+                break
+
+            if vol_up >= vol_dn
+                current_va_vol += vol_up
+                up_idx -= 1
+            else
+                current_va_vol += vol_dn
+                dn_idx += 1
+
+        final_vah_idx = up_idx + 1 
+        final_val_idx = dn_idx - 1
+        
+        vah_price := h_range - (final_vah_idx * box_width) 
+        val_price := h_range - ((final_val_idx + 1) * box_width)
+
+        vah_line := line.new(bar_index - beg_offset, vah_price, bar_index - end_offset + 1, vah_price, color = va_color, width = 1, style = get_style(va_line_style))
+        val_line := line.new(bar_index - beg_offset, val_price, bar_index - end_offset + 1, val_price, color = va_color, width = 1, style = get_style(va_line_style))
+
+        if show_box_background
+            box.new(bar_index - beg_offset, vah_price, bar_index - end_offset + 1, val_price, bgcolor = bg_color, border_color = #00000000)
+
+    for i = 0 to bars_nb - 1 by 1
+        val = array.get(bars_score, i)
+        bar_col = show_mp ? color.new(color.from_gradient(val, 0, max_score, color_low_time, color_high_time), trans) : na
+        
+        box.set_bgcolor(array.get(profile_bars, i), bar_col)
+        box.set_border_color(array.get(profile_bars, i), black_borders ? #000000 : bar_col)
