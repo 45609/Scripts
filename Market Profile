@@ -1,0 +1,293 @@
+//@version=6
+indicator(title = 'Market Profile - TPO', shorttitle = 'TPO', overlay = true, max_polylines_count = 100, max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500)
+
+// ----------------------------------------------------------------------
+// Inputs
+// ----------------------------------------------------------------------
+grp_main = 'Main Settings'
+period_input = input.timeframe('D', 'Profile Period', options = ['D', 'W', 'M'], group = grp_main)
+bars_nb = input.int(100, 'Row Size', minval = 10, maxval = 500, group = grp_main)
+width_percentage = input.float(30, 'Profile Width %', minval = 10, maxval = 200, group = grp_main)
+va_percentage = input.float(70.0, 'Value Area %', minval = 0, maxval = 100, group = grp_main)
+
+grp_ib = 'Initial Balance Settings'
+show_ib = input.bool(true, 'Show IB', group = grp_ib)
+extend_ib = input.bool(false, 'Extend IB Lines', group = grp_ib)
+// IB Definition Inputs
+ib_color = input.color(color.rgb(133, 227, 167), 'IB Color', group = grp_ib)
+ib_line_color = input.color(color.rgb(255, 255, 255, 30), 'IB Line Color', group = grp_ib)
+ib_width = input.int(2, 'IB Width', minval = 1, group = grp_ib)
+ib_ext_style_str = input.string('Dotted', 'IB Extension Style', options = ['Solid', 'Dashed', 'Dotted'], group = grp_ib)
+
+grp_sp = 'Single Prints Settings'
+show_singles = input.bool(true, 'Show Single Prints', group = grp_sp)
+extend_singles = input.bool(true, 'Extend Single Prints', group = grp_sp)
+singles_color = input.color(color.rgb(255, 255, 255, 90), 'Single Prints Color', group = grp_sp)
+
+grp_style = 'Profile Style'
+calc_va = input.bool(true, 'Calculate Value Area', group = grp_style)
+show_poc = input.bool(true, 'Show POC Line', group = grp_style)
+show_va_lines = input.bool(true, 'Show VA Lines', group = grp_style)
+show_va_bg = input.bool(true, 'Show VA Background', group = grp_style)
+profile_color = input.color(color.rgb(156, 156, 156, 70), 'Profile Color', group = grp_style)
+poc_color = input.color(color.rgb(247, 82, 95, 30), 'POC Color', group = grp_style)
+poc_width = input.int(2, 'POC Width', minval=1, group=grp_style)
+poc_style_str = input.string('Solid', 'POC Line Style', options = ['Solid', 'Dashed', 'Dotted'], group = grp_style)
+va_color = input.color(color.rgb(91, 156, 246, 30), 'VA Line Color', group = grp_style)
+va_bg_color = input.color(color.rgb(91, 156, 246, 95), 'VA Background Color', group = grp_style)
+va_style_str = input.string('Dashed', 'VA Line Style', options = ['Solid', 'Dashed', 'Dotted'], group = grp_style)
+
+// ----------------------------------------------------------------------
+// Helper Functions & Globals
+// ----------------------------------------------------------------------
+get_line_style(style_str) =>
+    switch style_str
+        'Solid'  => line.style_solid
+        'Dotted' => line.style_dotted
+        => line.style_dashed
+
+// Box Managers
+var box[] global_boxes = array.new<box>()       // For historical boxes
+var box[] live_sp_boxes = array.new<box>()      // For live boxes (to be deleted next tick)
+
+manage_box_limit(box new_box) =>
+    array.push(global_boxes, new_box)
+    if array.size(global_boxes) > 480
+        box old_box = array.shift(global_boxes)
+        box.delete(old_box)
+
+// ----------------------------------------------------------------------
+// State Variables
+// ----------------------------------------------------------------------
+var float[] period_highs = array.new_float()
+var float[] period_lows = array.new_float()
+var int period_start_time = 0
+
+// IB Data Variables
+var float current_ib_high = na
+var float current_ib_low = na
+
+bool new_period = timeframe.change(period_input)
+
+// ----------------------------------------------------------------------
+// Drawing Functions
+// ----------------------------------------------------------------------
+draw_tpo_profile(float[] arr_h, float[] arr_l, int start_t, int end_t, bool is_live) =>
+    int len = array.size(arr_h)
+    if len < 2
+        [na, na, na, na]
+
+    float h_range = array.max(arr_h)
+    float l_range = array.min(arr_l)
+
+    float box_height = (h_range - l_range) / bars_nb
+    if box_height == 0 
+        box_height := syminfo.mintick
+
+    int total_time_tpo = 0
+    int max_time_score = 0
+    float poc_price = 0.0
+    int poc_index = 0
+    int[] row_scores = array.new<int>(bars_nb, 0)
+    
+    float current_h = h_range
+    for i = 0 to bars_nb - 1
+        int score = 0
+        float current_l = current_h - box_height
+        for j = 0 to len - 1
+            float b_high = array.get(arr_h, j)
+            float b_low = array.get(arr_l, j)
+            bool in_bar = (b_high <= current_h and b_high >= current_l) or (b_low <= current_h and b_low >= current_l) or (b_high > current_h and b_low < current_l)
+            if in_bar
+                score += 1
+        total_time_tpo += score
+        array.set(row_scores, i, score)
+        if score > max_time_score
+            max_time_score := score
+            poc_price := current_h - box_height / 2
+            poc_index := i
+        current_h := current_h - box_height
+
+    float vah_price = na
+    float val_price = na
+    if calc_va and max_time_score > 0
+        float target_time = total_time_tpo * (va_percentage / 100.0)
+        int current_va_time = max_time_score
+        int up_idx = poc_index - 1
+        int dn_idx = poc_index + 1
+        while current_va_time < target_time
+            int vol_up = up_idx >= 0 ? array.get(row_scores, up_idx) : 0
+            int vol_dn = dn_idx < bars_nb ? array.get(row_scores, dn_idx) : 0
+            if vol_up == 0 and vol_dn == 0
+                break
+            if vol_up >= vol_dn
+                current_va_time += vol_up
+                up_idx -= 1
+            else
+                current_va_time += vol_dn
+                dn_idx += 1
+        vah_price := h_range - ((up_idx + 1) * box_height)
+        val_price := h_range - ((dn_idx) * box_height)
+    
+    int period_duration = end_t - start_t
+    if period_duration <= 0
+        period_duration := timeframe.in_seconds(period_input) * 1000 
+    float time_per_score = 0.0
+    if max_time_score > 0
+        time_per_score := (period_duration * (width_percentage / 100.0)) / max_time_score
+    
+    // --- Single Prints Logic with Extension ---
+    if show_singles
+        int run_start_idx = -1
+        int sp_width_time = math.round(time_per_score) 
+        
+        int box_right_time = start_t + sp_width_time
+        
+        if extend_singles
+            box_right_time := end_t
+        else
+            if is_live
+                int max_w = int(time + timeframe.in_seconds(timeframe.period)*1000)
+                if box_right_time > max_w
+                    box_right_time := max_w
+
+        for i = 0 to bars_nb - 1
+            bool is_single = array.get(row_scores, i) == 1
+            if is_single
+                if run_start_idx == -1
+                    run_start_idx := i 
+            else
+                if run_start_idx != -1
+                    // Only draw if NOT starting at 0 (Top Tail)
+                    if run_start_idx != 0 
+                        float b_top = h_range - (run_start_idx * box_height)
+                        float b_bot = h_range - (i * box_height)
+                        
+                        box b = box.new(start_t, b_top, box_right_time, b_bot, xloc = xloc.bar_time, border_width = 0, bgcolor = singles_color)
+                        
+                        if is_live
+                            array.push(live_sp_boxes, b)
+                        else
+                            manage_box_limit(b)
+                    run_start_idx := -1 
+    
+    var chart.point[] points = array.new<chart.point>()
+    array.clear(points)
+    array.push(points, chart.point.from_time(start_t, h_range))
+    int max_live_width = 0
+    if is_live
+        max_live_width := int(time + timeframe.in_seconds() * 10000 - start_t)
+    current_h := h_range
+    for i = 0 to bars_nb - 1
+        int sc = array.get(row_scores, i)
+        int bar_width_time = math.round(sc * time_per_score)
+        if is_live
+            bar_width_time := math.min(bar_width_time, max_live_width)
+        array.push(points, chart.point.from_time(start_t + bar_width_time, current_h))
+        array.push(points, chart.point.from_time(start_t + bar_width_time, current_h - box_height))
+        current_h := current_h - box_height
+    array.push(points, chart.point.from_time(start_t, l_range))
+    
+    [points, poc_price, vah_price, val_price]
+
+draw_ib_lines(int start_t, int end_t, float ib_h, float ib_l) =>
+    line[] lines = array.new<line>()
+    if not na(ib_h) and not na(ib_l)
+        l_vert = line.new(start_t, ib_h, start_t, ib_l, xloc = xloc.bar_time, color = ib_color, width = ib_width, style = line.style_solid)
+        array.push(lines, l_vert)
+        if extend_ib
+            l_ext_h = line.new(start_t, ib_h, end_t, ib_h, xloc = xloc.bar_time, color = ib_line_color, width = 1, style = get_line_style(ib_ext_style_str))
+            l_ext_l = line.new(start_t, ib_l, end_t, ib_l, xloc = xloc.bar_time, color = ib_line_color, width = 1, style = get_line_style(ib_ext_style_str))
+            array.push(lines, l_ext_h)
+            array.push(lines, l_ext_l)
+    lines
+
+// ----------------------------------------------------------------------
+// Main Logic
+// ----------------------------------------------------------------------
+if bar_index == 0
+    period_start_time := time
+    current_ib_high := na
+    current_ib_low := na
+
+if new_period
+    int prev_period_end = time 
+    [pts, poc, vah, val] = draw_tpo_profile(period_highs, period_lows, period_start_time, prev_period_end, false)
+    if array.size(pts) > 0
+        polyline.new(pts, curved = false, closed = true, xloc = xloc.bar_time, line_color = profile_color, fill_color = profile_color)
+    if show_poc and not na(poc)
+        line.new(period_start_time, poc, prev_period_end, poc, xloc = xloc.bar_time, color = poc_color, width = poc_width, style = get_line_style(poc_style_str))
+    if (show_va_lines or show_va_bg) and not na(vah) and not na(val)
+        color line_col = show_va_lines ? va_color : na
+        line l_vah = line.new(period_start_time, vah, prev_period_end, vah, xloc = xloc.bar_time, color = line_col, style = get_line_style(va_style_str))
+        line l_val = line.new(period_start_time, val, prev_period_end, val, xloc = xloc.bar_time, color = line_col, style = get_line_style(va_style_str))
+        if show_va_bg
+            linefill.new(l_vah, l_val, va_bg_color)
+    if show_ib
+        draw_ib_lines(period_start_time, prev_period_end, current_ib_high, current_ib_low)
+    
+    array.clear(period_highs)
+    array.clear(period_lows)
+    period_start_time := time
+    
+    // Reset IB for the new period
+    current_ib_high := na
+    current_ib_low := na
+
+array.push(period_highs, high)
+array.push(period_lows, low)
+
+// ----------------------
+// IB Calculation (Using Time Range & Timezone)
+// ----------------------
+// Returns non-na if current bar is within the defined session string
+bool is_ib_active = not na(time(timeframe.period, '0900-1000', 'Asia/Tokyo'))
+
+if is_ib_active
+    if na(current_ib_high) // First bar of the IB session for this period
+        current_ib_high := high
+        current_ib_low := low
+    else
+        current_ib_high := math.max(current_ib_high, high)
+        current_ib_low := math.min(current_ib_low, low)
+
+// Live Update
+var polyline current_poly = na
+var line current_poc_line = na
+var line current_vah_line = na
+var line current_val_line = na
+var line[] current_ib_lines = array.new<line>()
+
+if barstate.islast
+    if not na(current_poly)
+        polyline.delete(current_poly)
+    if not na(current_poc_line)
+        line.delete(current_poc_line)
+    if not na(current_vah_line)
+        line.delete(current_vah_line)
+    if not na(current_val_line)
+        line.delete(current_val_line)
+    if array.size(current_ib_lines) > 0
+        for l in current_ib_lines
+            line.delete(l)
+        array.clear(current_ib_lines)
+    if array.size(live_sp_boxes) > 0
+        for b in live_sp_boxes
+            box.delete(b)
+        array.clear(live_sp_boxes)
+
+    [pts, poc, vah, val] = draw_tpo_profile(period_highs, period_lows, period_start_time, time, true)
+    
+    if array.size(pts) > 0
+        current_poly := polyline.new(pts, curved = false, closed = true, xloc = xloc.bar_time, line_color = profile_color, fill_color = profile_color)
+    if show_poc and not na(poc)
+        current_poc_line := line.new(period_start_time, poc, time + timeframe.in_seconds(timeframe.period)*1000, poc, xloc = xloc.bar_time, color = poc_color, width = poc_width, style = get_line_style(poc_style_str))
+    if (show_va_lines or show_va_bg) and not na(vah) and not na(val)
+        color line_col = show_va_lines ? va_color : na
+        current_vah_line := line.new(period_start_time, vah, time, vah, xloc = xloc.bar_time, color = line_col, style = get_line_style(va_style_str))
+        current_val_line := line.new(period_start_time, val, time, val, xloc = xloc.bar_time, color = line_col, style = get_line_style(va_style_str))
+        if show_va_bg
+            linefill.new(current_vah_line, current_val_line, va_bg_color)
+    if show_ib
+        int proj_end = time + timeframe.in_seconds(timeframe.period)*1000
+        current_ib_lines := draw_ib_lines(period_start_time, proj_end, current_ib_high, current_ib_low)
