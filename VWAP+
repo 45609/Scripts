@@ -128,8 +128,8 @@ i_sym4_ticker = input.symbol('OKX:BTCUSDT', '', inline='6', group=GRP2)
 
 float Src = hlc3
 float finvol = 0
+int right_bar = 0
 color label_color_setting = color.new(#ecf008, 100)
-int right_bar = bar_index + 21
 string format_level = '#.####'
 string DEFAULT_LINE_STYLE = line.style_dotted
 string DEFAULT_LABEL_STYLE = label.style_label_left
@@ -334,73 +334,78 @@ if timeframe.change("12M")
     thisYearStart := bar_index
 
 if barstate.islast
+    right_bar := bar_index + 21
     if Pday_Ctl
         var pDayBox = box.new(left = thisDayStart, right = right_bar, top = lastdailyUpper, bottom = lastdailyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Pday_Col, 95))
         var pDayLine = line.new(x1 = thisDayStart, y1 = lastdailyPOC, x2 = right_bar, y2 = lastdailyPOC, color = color.new(Pday_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var pDayLowerLabel = label.new(right_bar, y = lastdailyLower, text = 'pd VWAP -1', tooltip = str.tostring(lastdailyLower, format_level), color = label_color_setting, textcolor = color.new(Pday_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var pDayLowerLabel = label.new(x = right_bar, y = lastdailyLower, text = 'pd VWAP -1', tooltip = str.tostring(lastdailyLower, format_level), color = label_color_setting, textcolor = color.new(Pday_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pDayUpperLabel = label.new(x = right_bar, y = lastdailyUpper, text = 'pd VWAP +1', tooltip = str.tostring(lastdailyUpper, format_level), color = label_color_setting, textcolor = color.new(Pday_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pDayPOCLabel = label.new(x = right_bar, y = lastdailyPOC, text = 'pd VWAP', tooltip = str.tostring(lastdailyPOC, format_level), color = label_color_setting, textcolor = color.new(Pday_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Pyear_Ctl
         var pYearBox = box.new(left = thisYearStart, right = right_bar, top = lastYearlyUpper, bottom = lastYearlyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Pyear_Col, 95))
         var pYearLine = line.new(x1 = thisYearStart, y1 = lastYearlyPOC, x2 = right_bar, y2 = lastYearlyPOC, color = color.new(Pyear_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var pYearLowerLabel = label.new(right_bar, y = lastYearlyLower, text = 'py VWAP -1', tooltip = str.tostring(lastYearlyLower, format_level), color = label_color_setting, textcolor = color.new(Pyear_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var pYearLowerLabel = label.new(x = right_bar, y = lastYearlyLower, text = 'py VWAP -1', tooltip = str.tostring(lastYearlyLower, format_level), color = label_color_setting, textcolor = color.new(Pyear_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pYearUpperLabel = label.new(x = right_bar, y = lastYearlyUpper, text = 'py VWAP +1', tooltip = str.tostring(lastYearlyUpper, format_level), color = label_color_setting, textcolor = color.new(Pyear_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pYearPOCLabel = label.new(x = right_bar, y = lastYearlyPOC, text = 'py VWAP', tooltip = str.tostring(lastYearlyPOC, format_level), color = label_color_setting, textcolor = color.new(Pyear_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Pweek_Ctl
         var pWeekBox = box.new(left = thisWeekStart, right = right_bar, top = lastWeeklyUpper, bottom = lastWeeklyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Pweek_Col, 95))
         var pWeekLine = line.new(x1 = thisWeekStart, y1 = lastWeeklyPOC, x2 = right_bar, y2 = lastWeeklyPOC, color = color.new(Pweek_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var pWeekLowerLabel = label.new(right_bar, y = lastWeeklyLower, text = 'pw VWAP -1', tooltip = str.tostring(lastWeeklyLower, format_level), color = label_color_setting, textcolor = color.new(Pweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var pWeekLowerLabel = label.new(x = right_bar, y = lastWeeklyLower, text = 'pw VWAP -1', tooltip = str.tostring(lastWeeklyLower, format_level), color = label_color_setting, textcolor = color.new(Pweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pWeekUpperLabel = label.new(x = right_bar, y = lastWeeklyUpper, text = 'pw VWAP +1', tooltip = str.tostring(lastWeeklyUpper, format_level), color = label_color_setting, textcolor = color.new(Pweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pWeekPOCLabel = label.new(x = right_bar, y = lastWeeklyPOC, text = 'pw VWAP', tooltip = str.tostring(lastWeeklyPOC, format_level), color = label_color_setting, textcolor = color.new(Pweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Ppweek_Ctl
         var ppWeekBox = box.new(left = lastWeeklyStart, right = right_bar, top = lastlastWeeklyUpper, bottom = lastlastWeeklyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Ppweek_Col, 95))
         var ppWeekLine = line.new(x1 = lastWeeklyStart, y1 = lastlastWeeklyPOC, x2 = right_bar, y2 = lastlastWeeklyPOC, color = color.new(Ppweek_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var ppWeekLowerLabel = label.new(right_bar, y = lastlastWeeklyLower, text = 'ppw VWAP -1', tooltip = str.tostring(lastlastWeeklyLower, format_level), color = label_color_setting, textcolor = color.new(Ppweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var ppWeekLowerLabel = label.new(x = right_bar, y = lastlastWeeklyLower, text = 'ppw VWAP -1', tooltip = str.tostring(lastlastWeeklyLower, format_level), color = label_color_setting, textcolor = color.new(Ppweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppWeekUpperLabel = label.new(x = right_bar, y = lastlastWeeklyUpper, text = 'ppw VWAP +1', tooltip = str.tostring(lastlastWeeklyUpper, format_level), color = label_color_setting, textcolor = color.new(Ppweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppWeekPOCLabel = label.new(x = right_bar, y = lastlastWeeklyPOC, text = 'ppw VWAP', tooltip = str.tostring(lastlastWeeklyPOC, format_level), color = label_color_setting, textcolor = color.new(Ppweek_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Pmonth_Ctl
         var pMonthBox = box.new(left = thisMonthStart, right = right_bar, top = lastMonthlyUpper, bottom = lastMonthlyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Pmonth_Col, 95))
         var pMonthLine = line.new(x1 = thisMonthStart, y1 = lastMonthlyPOC, x2 = right_bar, y2 = lastMonthlyPOC, color = color.new(Pmonth_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var pMonthLowerLabel = label.new(right_bar, y = lastMonthlyLower, text = 'pm VWAP -1', tooltip = str.tostring(lastMonthlyLower, format_level), color = label_color_setting, textcolor = color.new(Pmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var pMonthLowerLabel = label.new(x = right_bar, y = lastMonthlyLower, text = 'pm VWAP -1', tooltip = str.tostring(lastMonthlyLower, format_level), color = label_color_setting, textcolor = color.new(Pmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pMonthUpperLabel = label.new(x = right_bar, y = lastMonthlyUpper, text = 'pm VWAP +1', tooltip = str.tostring(lastMonthlyUpper, format_level), color = label_color_setting, textcolor = color.new(Pmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pMonthPOCLabel = label.new(x = right_bar, y = lastMonthlyPOC, text = 'pm VWAP', tooltip = str.tostring(lastMonthlyPOC, format_level), color = label_color_setting, textcolor = color.new(Pmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Ppmonth_Ctl
         var ppMonthBox = box.new(left = lastMonthlyStart, right = right_bar, top = lastlastMonthlyUpper, bottom = lastlastMonthlyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Ppmonth_Col, 95))
         var ppMonthLine = line.new(x1 = lastMonthlyStart, y1 = lastlastMonthlyPOC, x2 = right_bar, y2 = lastlastMonthlyPOC, color = color.new(Ppmonth_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var ppMonthLowerLabel = label.new(right_bar, y = lastlastMonthlyLower, text = 'ppm VWAP -1', tooltip = str.tostring(lastlastMonthlyLower, format_level), color = label_color_setting, textcolor = color.new(Ppmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var ppMonthLowerLabel = label.new(x = right_bar, y = lastlastMonthlyLower, text = 'ppm VWAP -1', tooltip = str.tostring(lastlastMonthlyLower, format_level), color = label_color_setting, textcolor = color.new(Ppmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppMonthUpperLabel = label.new(x = right_bar, y = lastlastMonthlyUpper, text = 'ppm VWAP +1', tooltip = str.tostring(lastlastMonthlyUpper, format_level), color = label_color_setting, textcolor = color.new(Ppmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppMonthPOCLabel = label.new(x = right_bar, y = lastlastMonthlyPOC, text = 'ppm VWAP', tooltip = str.tostring(lastlastMonthlyPOC, format_level), color = label_color_setting, textcolor = color.new(Ppmonth_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Pquarter_Ctl
         var pQuarterBox = box.new(left = thisQuarterStart, right = right_bar, top = lastQuarterlyUpper, bottom = lastQuarterlyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Pquarter_Col, 95))
         var pQuarterLine = line.new(x1 = thisQuarterStart, y1 = lastQuarterlyPOC, x2 = right_bar, y2 = lastQuarterlyPOC, color = color.new(Pquarter_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var pQuarterLowerLabel = label.new(right_bar, y = lastQuarterlyLower, text = 'pq VWAP -1', tooltip = str.tostring(lastQuarterlyLower, format_level), color = label_color_setting, textcolor = color.new(Pquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var pQuarterLowerLabel = label.new(x = right_bar, y = lastQuarterlyLower, text = 'pq VWAP -1', tooltip = str.tostring(lastQuarterlyLower, format_level), color = label_color_setting, textcolor = color.new(Pquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pQuarterUpperLabel = label.new(x = right_bar, y = lastQuarterlyUpper, text = 'pq VWAP +1', tooltip = str.tostring(lastQuarterlyUpper, format_level), color = label_color_setting, textcolor = color.new(Pquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var pQuarterPOCLabel = label.new(x = right_bar, y = lastQuarterlyPOC, text = 'pq VWAP', tooltip = str.tostring(lastQuarterlyPOC, format_level), color = label_color_setting, textcolor = color.new(Pquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if Ppquarter_Ctl
         var ppqBox = box.new(left = lastYearlyStart, right = right_bar, top = lastlastQuarterlyUpper, bottom = lastlastQuarterlyLower, border_color = color.rgb(255, 255, 255, 100), bgcolor = color.new(Ppquarter_Col, 95))
         var ppqLine = line.new(x1 = lastYearlyStart, y1 = lastlastQuarterlyPOC, x2 = right_bar, y2 = lastlastQuarterlyPOC, color = color.new(Ppquarter_Col, 60), width = 1, style = DEFAULT_LINE_STYLE)
-        var ppqLowerLabel = label.new(right_bar, y = lastlastQuarterlyLower, text = 'ppq VWAP -1', tooltip = str.tostring(lastlastQuarterlyLower, format_level), color = label_color_setting, textcolor = color.new(Ppquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var ppqLowerLabel = label.new(x = right_bar, y = lastlastQuarterlyLower, text = 'ppq VWAP -1', tooltip = str.tostring(lastlastQuarterlyLower, format_level), color = label_color_setting, textcolor = color.new(Ppquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppqUpperLabel = label.new(x = right_bar, y = lastlastQuarterlyUpper, text = 'ppq VWAP +1', tooltip = str.tostring(lastlastQuarterlyUpper, format_level), color = label_color_setting, textcolor = color.new(Ppquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
         var ppqPOCLabel = label.new(x = right_bar, y = lastlastQuarterlyPOC, text = 'ppq VWAP', tooltip = str.tostring(lastlastQuarterlyPOC, format_level), color = label_color_setting, textcolor = color.new(Ppquarter_Col, 40), style = DEFAULT_LABEL_STYLE, xloc = xloc.bar_index, text_font_family = font.family_monospace)
 
     if enable7
-        var rollingVWAP7Label = label.new(x = right_bar - 20, y = rollingVWAP7, text = str.tostring(pdaysInput7 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP7, '#.####'), color = color.new(#ecf008, 100), textcolor = color.new(RBands1_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var rollingVWAP7Label = label.new(x = na, y = na, text = str.tostring(pdaysInput7 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP7, '#.####'), color = color.new(#ecf008, 100), textcolor = color.new(RVWAP1_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        label.set_xy(rollingVWAP7Label, bar_index + 1, rollingVWAP7)
     
     if enable30
-        var rollingVWAP30Label = label.new(x = right_bar - 20, y = rollingVWAP30, text = str.tostring(pdaysInput30 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP30, '#.####'), color = color.new(#0f90f0, 100), textcolor = color.new(RBands2_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var rollingVWAP30Label = label.new(x = na, y = na, text = str.tostring(pdaysInput30 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP30, '#.####'), color = color.new(#0f90f0, 100), textcolor = color.new(RVWAP2_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        label.set_xy(rollingVWAP30Label, bar_index + 1, rollingVWAP30)
 
     if enable90
-        var rollingVWAP90Label = label.new(x = right_bar - 20, y = rollingVWAP90, text = str.tostring(pdaysInput90 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP90, '#.####'), color = color.new(#ec0080, 100), textcolor = color.new(RBands3_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var rollingVWAP90Label = label.new(x = na, y = na, text = str.tostring(pdaysInput90 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP90, '#.####'), color = color.new(#ec0080, 100), textcolor = color.new(RVWAP3_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        label.set_xy(rollingVWAP90Label, bar_index + 1, rollingVWAP90)
 
     if enable365
-        var rollingVWAP365Label = label.new(x = right_bar - 20, y = rollingVWAP365, text = str.tostring(pdaysInput365 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP365, '#.####'), color = color.new(#0090f0, 100), textcolor = color.new(RBands4_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        var rollingVWAP365Label = label.new(x = na, y = na, text = str.tostring(pdaysInput365 / MS_IN_DAY) + 'D RVWAP', tooltip = str.tostring(rollingVWAP365, '#.####'), color = color.new(#0090f0, 100), textcolor = color.new(RVWAP4_Col, 40), style = label.style_label_left, xloc = xloc.bar_index, text_font_family = font.family_monospace)
+        label.set_xy(rollingVWAP365Label, bar_index + 1, rollingVWAP365)
 
 // IB Range
 enable_ib = input(true, 'Days to Show', group = 'IB Range', inline = 'ib')
